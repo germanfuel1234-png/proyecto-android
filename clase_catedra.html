@@ -507,7 +507,19 @@
       <li><a href="#sec9">9. scrcpy — espejo sin lag</a></li>
       <li><a href="#sec10">10. Flujo completo</a></li>
       <li><a href="#sec11">11. Cómo ejecutarlo</a></li>
-      <li><a href="#sec12">12. Cuestionario</a></li>
+      <li><a href="#sec12">12. Cuestionario ADB</a></li>
+      <li style="margin-top:18px"><a href="#sec13" style="color:var(--yellow);font-weight:700">🎮 POKÉMON CATCHER</a></li>
+      <li><a href="#sec13">13. ¿Qué construimos?</a></li>
+      <li><a href="#sec14">14. Nuevas dependencias</a></li>
+      <li><a href="#sec15">15. Máquina de estados</a></li>
+      <li><a href="#sec16">16. Detección: HSV + Templates</a></li>
+      <li><a class="sub" href="#sec16a">— _en_combate()</a></li>
+      <li><a class="sub" href="#sec16b">— Templates de UI</a></li>
+      <li><a href="#sec17">17. Sniper — abrir encuentro</a></li>
+      <li><a href="#sec18">18. Lanzar la Pokébola</a></li>
+      <li><a href="#sec19">19. Detección post-combate</a></li>
+      <li><a href="#sec20">20. Sensor de mapa</a></li>
+      <li><a href="#sec21">21. Cuestionario Catcher</a></li>
     </ul>
   </aside>
 
@@ -1173,6 +1185,496 @@ python phantom_droid.py</code></pre>
             <button class="quiz-opt" onclick="answer(this,'wrong','q5')">VNC protocol</button>
           </div>
           <div class="quiz-feedback" id="q5-fb"></div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ══════════════ DIVISOR MÓDULO 2 ══════════════ -->
+    <div style="border-top:2px solid var(--yellow); padding: 32px 0 0; margin-bottom:48px;">
+      <p style="font-size:1.1rem; font-weight:700; color:var(--yellow); display:flex; align-items:center; gap:10px;">
+        🎮 Módulo 2 — PokémonGO Catcher <code style="font-size:.8rem; background:var(--bg3); color:var(--green); padding:3px 10px; border-radius:5px">pokemon_catcher.py</code>
+      </p>
+      <p style="color:var(--text-dim); font-size:.92rem; margin-top:6px;">Automatización de captura con ADB + Visión por Computadora</p>
+    </div>
+
+    <!-- 13 -->
+    <section id="sec13">
+      <h2><span class="num" style="background:var(--yellow);color:#000">13</span>¿Qué construimos?</h2>
+      <p>
+        <strong>PokémonGO Catcher</strong> es un bot que juega Pokémon GO de forma completamente
+        autónoma. Toma screenshots del celular cada ciclo, <em>analiza la imagen</em> con OpenCV
+        para entender el estado del juego y envía taps/swipes vía ADB según lo que ve.
+      </p>
+      <p>No usa el mouse ni pyautogui — todo se envía directamente al celular por ADB, sin importar
+        dónde esté la ventana de scrcpy ni si está minimizada.</p>
+
+      <div class="callout callout-success">
+        <div class="callout-title">✅ Capacidades del bot</div>
+        Detecta la pantalla del mapa → abre encuentros via sniper → lanza Pokébolas con swipe
+        → detecta captura exitosa → cierra pantallas post-combate → repite indefinidamente.
+      </div>
+
+      <div class="diagram">
+        <div class="flow">
+          <div class="flow-box">📸 Screenshot<br/><small>ADB exec-out</small></div>
+          <div class="arrow">→</div>
+          <div class="flow-box info">🔍 OpenCV<br/><small>análisis HSV</small></div>
+          <div class="arrow">→</div>
+          <div class="flow-box warn">🧠 Estado<br/><small>MAPA/COMBATE</small></div>
+          <div class="arrow">→</div>
+          <div class="flow-box highlight">👆 ADB tap/swipe<br/><small>input</small></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 14 -->
+    <section id="sec14">
+      <h2><span class="num" style="background:var(--yellow);color:#000">14</span>Nuevas dependencias</h2>
+      <table class="mod-table">
+        <thead>
+          <tr><th>Módulo</th><th>Tipo</th><th>Función</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="mod-name">opencv-python (cv2)</span></td>
+            <td><span class="badge badge-purple">pip</span></td>
+            <td class="mod-desc">Template matching, filtros HSV, morfología — el núcleo de visión</td>
+          </tr>
+          <tr>
+            <td><span class="mod-name">numpy</span></td>
+            <td><span class="badge badge-purple">pip</span></td>
+            <td class="mod-desc">Decodificar bytes PNG de ADB en arrays de imagen</td>
+          </tr>
+          <tr>
+            <td><span class="mod-name">winreg</span></td>
+            <td><span class="badge badge-cyan">stdlib</span></td>
+            <td class="mod-desc">Leer el PATH desde el registro de Windows para encontrar ADB</td>
+          </tr>
+          <tr>
+            <td><span class="mod-name">rich</span></td>
+            <td><span class="badge badge-purple">pip</span></td>
+            <td class="mod-desc">Consola coloreada con estado del bot en tiempo real</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>Captura de pantalla sin archivo temporal</h3>
+      <div class="code-wrap">
+        <div class="code-header">
+          <span class="lang">python — screenshot_adb()</span>
+          <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+        </div>
+        <pre><code><span class="kw">def</span> <span class="fn">screenshot_adb</span>() -> np.ndarray | <span class="kw">None</span>:
+    <span class="cm"># 'exec-out' devuelve el PNG por stdout (sin guardar archivo en el celular)</span>
+    cmd = [<span class="st">"adb"</span>, <span class="st">"exec-out"</span>, <span class="st">"screencap"</span>, <span class="st">-p"]</span>
+    r = subprocess.<span class="fn">run</span>(cmd, capture_output=<span class="kw">True</span>, timeout=<span class="nb">10</span>)
+
+    <span class="cm"># Convertir bytes PNG → array numpy → imagen BGR para OpenCV</span>
+    arr = np.<span class="fn">frombuffer</span>(r.stdout, dtype=np.uint8)
+    img = cv2.<span class="fn">imdecode</span>(arr, cv2.IMREAD_COLOR)
+    <span class="kw">return</span> img  <span class="cm"># shape: (2400, 1080, 3) en el Moto G52</span></code></pre>
+      </div>
+      <div class="callout callout-info">
+        <div class="callout-title">ℹ️ ¿Por qué exec-out y no adb pull?</div>
+        <code>adb pull</code> guarda el archivo en el disco y luego lo lee — dos operaciones.
+        <code>exec-out</code> envía los bytes directamente por stdout, sin archivo temporal.
+        Reduce la latencia de ~600ms a ~300ms por screenshot.
+      </div>
+    </section>
+
+    <!-- 15 -->
+    <section id="sec15">
+      <h2><span class="num" style="background:var(--yellow);color:#000">15</span>Máquina de estados</h2>
+      <p>El bot maneja 3 estados. En cada ciclo del loop principal se evalúa cuál aplica y se actúa en consecuencia.</p>
+
+      <div class="diagram">
+        <div class="flow" style="flex-direction:column; gap:6px; align-items:center;">
+          <div class="flow-box info" style="width:320px">🗺️ MAPA<br/><small>Busca Pokémon — activa sniper</small></div>
+          <div class="arrow" style="transform:rotate(90deg)">↓ doble tap sniper</div>
+          <div class="flow-box warn" style="width:320px">⚔️ COMBATE<br/><small>Lanza Pokébolas con swipe</small></div>
+          <div class="arrow" style="transform:rotate(90deg)">↓ confirmacion.jpg detectada</div>
+          <div class="flow-box highlight" style="width:320px">✅ CONFIRMACIÓN<br/><small>Cierra XP / detalle / modal</small></div>
+          <div class="arrow" style="transform:rotate(90deg)">↓ vuelve al mapa</div>
+          <div class="flow-box info" style="width:320px">🗺️ MAPA</div>
+        </div>
+      </div>
+
+      <div class="code-wrap">
+        <div class="code-header">
+          <span class="lang">python — loop principal simplificado</span>
+          <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+        </div>
+        <pre><code>estado = <span class="st">"MAPA"</span>   <span class="cm"># estado inicial</span>
+
+<span class="kw">while True</span>:
+    img = <span class="fn">screenshot_adb</span>()
+    en_combate, pct = <span class="fn">_en_combate</span>(img)
+    en_confirm = <span class="fn">_confidence</span>(gray, tmpl_confirmacion) >= <span class="nb">0.70</span>
+
+    <span class="cm"># Captura confirmada: cerrar pantallas post-combate</span>
+    <span class="kw">if</span> en_confirm <span class="kw">and</span> estado == <span class="st">"COMBATE"</span> <span class="kw">and</span> throws_en_combate > <span class="nb">0</span>:
+        <span class="fn">_cerrar_postcombate</span>(ciclo)
+        estado = <span class="st">"MAPA"</span>
+
+    <span class="cm"># En combate: lanzar Pokébola</span>
+    <span class="kw">elif</span> en_combate <span class="kw">and</span> estado == <span class="st">"COMBATE"</span>:
+        <span class="fn">swipe</span>(START_X, START_Y, END_X, END_Y, duration_ms)
+        throws_en_combate += <span class="nb">1</span>
+
+    <span class="cm"># En el mapa: usar sniper para abrir encuentro</span>
+    <span class="kw">else</span>:
+        <span class="fn">_sniper_tap</span>()   <span class="cm"># doble tap en el panel lateral</span></code></pre>
+      </div>
+    </section>
+
+    <!-- 16 -->
+    <section id="sec16">
+      <h2><span class="num" style="background:var(--yellow);color:#000">16</span>Detección: HSV + Template Matching</h2>
+
+      <h3 id="sec16a">_en_combate() — dos capas de detección</h3>
+      <p>La detección de la pantalla de captura usa dos métodos en cascada, del más confiable al más general:</p>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step-num" style="background:var(--yellow);color:#000">1</div>
+          <div class="step-body">
+            <h4>Template matching (primario)</h4>
+            <p>Busca los 3 íconos fijos de la UI de captura en zonas específicas de la pantalla:
+            ícono cámara (arriba), baya frambuesa (abajo izq), pokébola de cambio (abajo der).
+            Si cualquiera matchea ≥ 0.60 → combate confirmado.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num" style="background:var(--yellow);color:#000">2</div>
+          <div class="step-body">
+            <h4>Filtro HSV (fallback)</h4>
+            <p>Busca el color rojo/azul/amarillo de la Pokébola en el tercio inferior.
+            Si ≥ 4% del área tiene ese color → hay una bola en pantalla.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="code-wrap">
+        <div class="code-header">
+          <span class="lang">python — filtro HSV para Pokébola roja</span>
+          <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+        </div>
+        <pre><code>roi = img[h * <span class="nb">2</span> // <span class="nb">3</span>:, :]        <span class="cm"># tercio inferior</span>
+hsv = cv2.<span class="fn">cvtColor</span>(roi, cv2.COLOR_BGR2HSV)
+
+<span class="cm"># Rojo en HSV ocupa DOS rangos (cruza el 0°)</span>
+mask_r1 = cv2.<span class="fn">inRange</span>(hsv, np.<span class="fn">array</span>([<span class="nb">0</span>,<span class="nb">120</span>,<span class="nb">100</span>]),  np.<span class="fn">array</span>([<span class="nb">10</span>,<span class="nb">255</span>,<span class="nb">255</span>]))
+mask_r2 = cv2.<span class="fn">inRange</span>(hsv, np.<span class="fn">array</span>([<span class="nb">170</span>,<span class="nb">120</span>,<span class="nb">100</span>]), np.<span class="fn">array</span>([<span class="nb">180</span>,<span class="nb">255</span>,<span class="nb">255</span>]))
+red_px  = cv2.<span class="fn">countNonZero</span>(mask_r1 | mask_r2)
+
+pct = red_px / (roi.shape[<span class="nb">0</span>] * roi.shape[<span class="nb">1</span>])
+<span class="kw">return</span> pct > <span class="nb">0.04</span>   <span class="cm"># 4% del área = bola presente</span></code></pre>
+      </div>
+
+      <div class="callout callout-warn">
+        <div class="callout-title">⚠️ El rojo en HSV está partido en dos</div>
+        En el espacio HSV, el rojo ocupa H=0-10° <em>y también</em> H=170-180°
+        (los extremos del círculo de matiz). Por eso siempre se necesitan dos máscaras
+        y se combinan con <code>|</code> (OR bit a bit).
+      </div>
+
+      <h3 id="sec16b">Template matching — confianza</h3>
+      <div class="code-wrap">
+        <div class="code-header">
+          <span class="lang">python — _confidence()</span>
+          <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+        </div>
+        <pre><code><span class="kw">def</span> <span class="fn">_confidence</span>(screenshot_gray, template) -> <span class="cl">float</span>:
+    <span class="cm"># TM_CCOEFF_NORMED: valor normalizado 0.0-1.0</span>
+    <span class="cm"># 1.0 = coincidencia perfecta, 0.0 = sin coincidencia</span>
+    res = cv2.<span class="fn">matchTemplate</span>(screenshot_gray, template,
+                               cv2.TM_CCOEFF_NORMED)
+    _, max_val, _, _ = cv2.<span class="fn">minMaxLoc</span>(res)
+    <span class="kw">return</span> <span class="cl">float</span>(max_val)
+
+<span class="cm"># Uso: si la confianza supera el umbral → el template está en pantalla</span>
+en_confirmacion = <span class="fn">_confidence</span>(gray, tmpl_confirmacion) >= <span class="nb">0.70</span></code></pre>
+      </div>
+      <p>El umbral (<code>0.70</code>, <code>0.60</code>) es el punto de equilibrio entre
+        <em>falsos negativos</em> (no detecta cuando sí está) y <em>falsos positivos</em>
+        (detecta cuando no está). Se calibra empíricamente.</p>
+    </section>
+
+    <!-- 17 -->
+    <section id="sec17">
+      <h2><span class="num" style="background:var(--yellow);color:#000">17</span>Sniper — abrir un encuentro</h2>
+      <p>
+        El <strong>sniper</strong> es el panel lateral de Pokémon cercanos que tiene Pokémon GO.
+        El bot hace un doble tap ultra-rápido (100ms entre taps) sobre cada slot del panel
+        hasta que confirma que se abrió la pantalla de captura.
+      </p>
+
+      <div class="diagram">
+        <div class="flow">
+          <div class="flow-box">Tap 1<br/><small>selecciona slot</small></div>
+          <div class="arrow">→ 100ms →</div>
+          <div class="flow-box warn">Tap 2<br/><small>abre encuentro</small></div>
+          <div class="arrow">→ 3.5s →</div>
+          <div class="flow-box highlight">Screenshot<br/><small>¿entró al combate?</small></div>
+        </div>
+      </div>
+
+      <div class="code-wrap">
+        <div class="code-header">
+          <span class="lang">python — sniper sweep</span>
+          <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+        </div>
+        <pre><code>slot_y = SNIPER_Y_FIRST   <span class="cm"># Y del primer ícono del panel</span>
+
+<span class="kw">for</span> intento <span class="kw">in</span> <span class="fn">range</span>(SNIPER_MAX_SLOTS):   <span class="cm"># máx 6 slots</span>
+    <span class="fn">tap</span>(SNIPER_SLOT_X, slot_y, delay=<span class="nb">0.0</span>)  <span class="cm"># tap 1</span>
+    time.<span class="fn">sleep</span>(<span class="nb">0.1</span>)                        <span class="cm"># 100ms entre taps</span>
+    <span class="fn">tap</span>(SNIPER_SLOT_X, slot_y, delay=<span class="nb">0.0</span>)  <span class="cm"># tap 2</span>
+    time.<span class="fn">sleep</span>(<span class="nb">3.5</span>)                        <span class="cm"># espera carga</span>
+
+    img_s = <span class="fn">screenshot_adb</span>()
+    en_battle, pct = <span class="fn">_en_combate</span>(img_s)
+    _, dbg = <span class="fn">_confirmar_en_mapa</span>(img_s)
+    avatar_px = dbg.get(<span class="st">'avatar_green_px'</span>, <span class="nb">0</span>)
+
+    <span class="cm"># Combate real: bola visible + avatar del mapa AUSENTE</span>
+    <span class="kw">if</span> en_battle <span class="kw">and</span> pct > <span class="nb">0.06</span> <span class="kw">and</span> avatar_px < <span class="nb">100</span>:
+        estado = <span class="st">"COMBATE"</span>   <span class="cm"># ¡entramos!</span>
+        <span class="kw">break</span>
+
+    slot_y += SNIPER_SLOT_HEIGHT   <span class="cm"># siguiente slot</span></code></pre>
+      </div>
+      <div class="callout callout-info">
+        <div class="callout-title">ℹ️ ¿Por qué verificar avatar_px?</div>
+        La pantalla de captura y el mapa pueden tener colores similares. El discriminador
+        clave es el <strong>card del avatar</strong>: en el mapa siempre aparece verde
+        en la esquina inferior izquierda; en la pantalla de captura, desaparece completamente.
+      </div>
+    </section>
+
+    <!-- 18 -->
+    <section id="sec18">
+      <h2><span class="num" style="background:var(--yellow);color:#000">18</span>Lanzar la Pokébola</h2>
+      <p>
+        En Pokémon GO se lanza arrastrando (swipe) la Pokébola hacia arriba.
+        La <strong>distancia del swipe</strong> determina la fuerza del tiro:
+        más largo = más lejos llega la bola.
+      </p>
+
+      <div class="diagram">
+        <div class="flow" style="flex-direction:column; gap:4px; max-width:350px; margin:0 auto">
+          <div class="flow-box" style="width:100%">THROW_END_Y = -80 → <span style="color:var(--red)">SUPER ULTRA</span> (fuera de pantalla)</div>
+          <div class="flow-box" style="width:100%">THROW_END_Y = 50  → <span style="color:var(--red)">ULTRA</span> (~1370px de distancia)</div>
+          <div class="flow-box" style="width:100%">THROW_END_Y = 340 → <span style="color:var(--yellow)">LEJANO</span> (~1080px)</div>
+          <div class="flow-box highlight" style="width:100%">THROW_END_Y = 700 → NORMAL (~720px)</div>
+          <div style="text-align:center; margin-top:8px; color:var(--text-dim); font-size:.85rem">↑ START_Y = 1420 (centro de la bola)</div>
+        </div>
+      </div>
+
+      <div class="code-wrap">
+        <div class="code-header">
+          <span class="lang">python — lanzar Pokébola</span>
+          <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+        </div>
+        <pre><code><span class="cm"># Ciclo de 4 tipos de tiro en rotación</span>
+_slot = throws_en_combate % <span class="nb">4</span>
+<span class="kw">if</span>   _slot == <span class="nb">0</span>: end_y, dur = THROW_END_Y,             <span class="nb">300</span>  <span class="cm"># normal</span>
+<span class="kw">elif</span> _slot == <span class="nb">1</span>: end_y, dur = THROW_END_Y_ULTRA,        <span class="nb">215</span>  <span class="cm"># ultra</span>
+<span class="kw">elif</span> _slot == <span class="nb">2</span>: end_y, dur = THROW_END_Y_SUPER_ULTRA,   <span class="nb">195</span>  <span class="cm"># super ultra</span>
+<span class="kw">else</span>:             end_y, dur = THROW_END_Y_FAR,            <span class="nb">260</span>  <span class="cm"># lejano</span>
+
+<span class="cm"># Pequeño desplazamiento aleatorio en X para naturalidad</span>
+dx = random.<span class="fn">randint</span>(-<span class="nb">8</span>, <span class="nb">8</span>)
+
+<span class="cm"># ADB: adb shell input swipe x1 y1 x2 y2 duracion_ms</span>
+<span class="fn">swipe</span>(
+    THROW_START_X + dx, THROW_START_Y,
+    THROW_END_X   + dx, end_y,
+    dur
+)</code></pre>
+      </div>
+      <div class="callout callout-info">
+        <div class="callout-title">ℹ️ ¿Por qué tiros más rápidos = más lejos?</div>
+        ADB envía el swipe con una duración en ms. Un swipe más rápido (menos ms)
+        simula mayor velocidad de dedo → el juego interpreta más fuerza → la bola
+        llega más lejos. Es el mismo principio que lanzar algo rápido vs despacio.
+      </div>
+    </section>
+
+    <!-- 19 -->
+    <section id="sec19">
+      <h2><span class="num" style="background:var(--yellow);color:#000">19</span>Detección post-combate</h2>
+      <p>Después de capturar, el juego muestra hasta 3 pantallas antes de volver al mapa.
+        El bot las identifica y toca el botón correcto en cada una.</p>
+
+      <table class="mod-table">
+        <thead><tr><th>Pantalla</th><th>Señal detectada</th><th>Acción</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><span class="mod-name">xp</span></td>
+            <td class="mod-desc">Fondo blanco &gt;10% + verde en franja 80-92%</td>
+            <td>Tap en botón OK (<code>540, 2100</code>)</td>
+          </tr>
+          <tr>
+            <td><span class="mod-name">detalle</span></td>
+            <td class="mod-desc">Barra teal &gt;80.000px en el 10% inferior</td>
+            <td>Tap en ✓ (<code>204, 2330</code>)</td>
+          </tr>
+          <tr>
+            <td><span class="mod-name">modal</span></td>
+            <td class="mod-desc">Fondo blanco &gt;10% sin botones reconocidos</td>
+            <td>Tap al centro (<code>540, 1800</code>)</td>
+          </tr>
+          <tr>
+            <td><span class="mod-name">mapa</span></td>
+            <td class="mod-desc">Nada de lo anterior</td>
+            <td>Salir del loop — volver a cazar</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="code-wrap">
+        <div class="code-header">
+          <span class="lang">python — _cerrar_postcombate() simplificado</span>
+          <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+        </div>
+        <pre><code>time.<span class="fn">sleep</span>(<span class="nb">3.0</span>)   <span class="cm"># esperar animación</span>
+
+<span class="kw">for</span> intento <span class="kw">in</span> <span class="fn">range</span>(<span class="nb">10</span>):
+    img = <span class="fn">screenshot_adb</span>()
+    pantalla, dbg = <span class="fn">_detectar_pantalla_postcombate</span>(img)
+
+    <span class="kw">if</span>   pantalla == <span class="st">'mapa'</span>:    <span class="kw">return</span>              <span class="cm"># ¡ya estamos en el mapa!</span>
+    <span class="kw">elif</span> pantalla == <span class="st">'xp'</span>:     <span class="fn">tap</span>(OK_XP_X, OK_XP_Y)
+    <span class="kw">elif</span> pantalla == <span class="st">'detalle'</span>: <span class="fn">tap</span>(CHECKMARK_X, CHECKMARK_Y)
+    <span class="kw">elif</span> pantalla == <span class="st">'modal'</span>:   <span class="fn">tap</span>(DISMISS_X, DISMISS_Y)
+
+    time.<span class="fn">sleep</span>(<span class="nb">2.0</span>)</code></pre>
+      </div>
+      <div class="callout callout-success">
+        <div class="callout-title">✅ Regla clave: si vemos mapa, salimos YA</div>
+        Sin esta regla, el bot hace un "tap preventivo" en el OK que reabre la pantalla XP,
+        creando un loop infinito. La solución: <strong>confiar en el detector y salir inmediatamente</strong>.
+      </div>
+    </section>
+
+    <!-- 20 -->
+    <section id="sec20">
+      <h2><span class="num" style="background:var(--yellow);color:#000">20</span>Sensor de mapa — template del compañero</h2>
+      <p>
+        Saber si estamos en el mapa es crítico para no hacer taps incorrectos.
+        El método más confiable: buscar el sprite del <strong>compañero Pokémon</strong>
+        que siempre camina junto al avatar en el mapa, y nunca aparece en otras pantallas.
+      </p>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step-num" style="background:var(--yellow);color:#000">0</div>
+          <div class="step-body">
+            <h4>Template del compañero (PRIORITARIO)</h4>
+            <p>Busca <code>compañero_mapa.jpg</code> en la zona inferior-izquierda (60-100% alto, 0-60% ancho).
+              Confianza ≥ 0.60 → estamos en el mapa sin dudas.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num" style="background:var(--yellow);color:#000">1</div>
+          <div class="step-body">
+            <h4>Punto verde del avatar</h4>
+            <p>El indicador de nivel/equipo del entrenador tiene un verde brillante (HSV 45-90°)
+              siempre presente en la esquina inferior izquierda del mapa.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num" style="background:var(--yellow);color:#000">2</div>
+          <div class="step-body">
+            <h4>Fondo oscuro de los tiles</h4>
+            <p>Los tiles del mapa son oscuros (HSV valor &lt;130). Si ≥25% del centro
+              es oscuro y hay &lt;15% blanco → mapa.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="code-wrap">
+        <div class="code-header">
+          <span class="lang">python — detección del compañero (ROI específica)</span>
+          <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+        </div>
+        <pre><code><span class="kw">if</span> _tmpl_companero <span class="kw">is not None</span>:
+    <span class="cm"># Solo buscar en la zona donde camina el compañero</span>
+    y0 = <span class="fn">int</span>(h * <span class="nb">0.60</span>)
+    x1 = <span class="fn">int</span>(w * <span class="nb">0.60</span>)
+    roi_comp = gray[y0:, :x1]
+
+    res = cv2.<span class="fn">matchTemplate</span>(roi_comp, _tmpl_companero,
+                               cv2.TM_CCOEFF_NORMED)
+    _, conf_comp, _, _ = cv2.<span class="fn">minMaxLoc</span>(res)
+
+    <span class="kw">if</span> conf_comp >= <span class="nb">0.60</span>:
+        <span class="kw">return True</span>, dbg   <span class="cm"># ✅ estamos en el mapa</span></code></pre>
+      </div>
+      <div class="callout callout-warn">
+        <div class="callout-title">⚠️ cv2.imread no soporta rutas con ñ en Windows</div>
+        Para cargar <code>compañero_mapa.jpg</code> hay que usar
+        <code>np.fromfile(path, dtype=np.uint8)</code> + <code>cv2.imdecode()</code>
+        en lugar de <code>cv2.imread()</code>. De lo contrario falla silenciosamente.
+      </div>
+    </section>
+
+    <!-- 21 -->
+    <section id="sec21">
+      <h2><span class="num" style="background:var(--yellow);color:#000">21</span>Cuestionario — Catcher</h2>
+
+      <div class="quiz">
+
+        <div class="quiz-q" id="qc1">
+          <p>6. ¿Por qué se necesitan DOS máscaras HSV para detectar el color rojo?</p>
+          <div class="quiz-options">
+            <button class="quiz-opt" onclick="answer(this,'wrong','qc1')">Porque hay dos tipos de rojo en la Pokébola</button>
+            <button class="quiz-opt" onclick="answer(this,'correct','qc1')">Porque el rojo en HSV está partido: H=0-10° y H=170-180°</button>
+            <button class="quiz-opt" onclick="answer(this,'wrong','qc1')">Porque OpenCV usa formato BGR en vez de RGB</button>
+          </div>
+          <div class="quiz-feedback" id="qc1-fb"></div>
+        </div>
+
+        <div class="quiz-q" id="qc2">
+          <p>7. ¿Qué hace exec-out diferente a adb pull para tomar screenshots?</p>
+          <div class="quiz-options">
+            <button class="quiz-opt" onclick="answer(this,'wrong','qc2')">exec-out comprime la imagen antes de enviarla</button>
+            <button class="quiz-opt" onclick="answer(this,'correct','qc2')">exec-out envía los bytes por stdout sin crear archivo temporal en el disco</button>
+            <button class="quiz-opt" onclick="answer(this,'wrong','qc2')">exec-out solo funciona con WiFi, no con USB</button>
+          </div>
+          <div class="quiz-feedback" id="qc2-fb"></div>
+        </div>
+
+        <div class="quiz-q" id="qc3">
+          <p>8. ¿Cómo sabe el bot que entró a la pantalla de captura (y no sigue en el mapa)?</p>
+          <div class="quiz-options">
+            <button class="quiz-opt" onclick="answer(this,'wrong','qc3')">Detecta el nombre del Pokémon con OCR</button>
+            <button class="quiz-opt" onclick="answer(this,'wrong','qc3')">Cuenta los píxeles verdes del mapa</button>
+            <button class="quiz-opt" onclick="answer(this,'correct','qc3')">Detecta bola visible + avatar card ausente (avatar_px &lt; 100)</button>
+          </div>
+          <div class="quiz-feedback" id="qc3-fb"></div>
+        </div>
+
+        <div class="quiz-q" id="qc4">
+          <p>9. ¿Por qué un swipe más rápido (menos ms) lanza la bola más lejos?</p>
+          <div class="quiz-options">
+            <button class="quiz-opt" onclick="answer(this,'correct','qc4')">Porque el juego interpreta la velocidad del dedo como fuerza del lanzamiento</button>
+            <button class="quiz-opt" onclick="answer(this,'wrong','qc4')">Porque ADB envía más datos por segundo</button>
+            <button class="quiz-opt" onclick="answer(this,'wrong','qc4')">Porque la bola recorre más píxeles en pantalla</button>
+          </div>
+          <div class="quiz-feedback" id="qc4-fb"></div>
+        </div>
+
+        <div class="quiz-q" id="qc5">
+          <p>10. ¿Por qué cv2.imread falla con la ruta <code>compañero_mapa.jpg</code> en Windows?</p>
+          <div class="quiz-options">
+            <button class="quiz-opt" onclick="answer(this,'wrong','qc5')">Porque el archivo está corrupto</button>
+            <button class="quiz-opt" onclick="answer(this,'correct','qc5')">Porque cv2.imread no soporta rutas con caracteres non-ASCII (ñ) en Windows</button>
+            <button class="quiz-opt" onclick="answer(this,'wrong','qc5')">Porque el formato JPG no es compatible con OpenCV</button>
+          </div>
+          <div class="quiz-feedback" id="qc5-fb"></div>
         </div>
 
       </div>

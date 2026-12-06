@@ -1,0 +1,9 @@
+source .venv/bin/activate && python3 pokemon_catcher.py --no-ia
+
+[0001] ✅ MAPA 50,231 debe ejecutar el doble tap en esa coordenada
+0012] ⚔️  COMBATE lanzar pokebola debe ejecutar el proceso de captura
+[0017] 🎁 POST-CAPTURA card=40.7% verde=32.2% 547,1570 debe darle click a ese cartel de la cordenada
+✓ checkmark detectado 547,2142 debe darle click al check del medio en esa coordenada
+
+revisa que los click se hagan bien
+bash iniciar_waydroid.sh

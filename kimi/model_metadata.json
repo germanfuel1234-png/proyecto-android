@@ -1,0 +1,12 @@
+{
+  "classes": [
+    "MAP",
+    "ENCOUNTER",
+    "POST_CAPTURE",
+    "MODAL",
+    "LOADING"
+  ],
+  "input_size": 224,
+  "best_val_acc": 1.0,
+  "num_params": 1522981
+}

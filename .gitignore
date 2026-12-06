@@ -1,0 +1,24 @@
+# Entornos virtuales de Python (hay varios, anidados en distintas carpetas)
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# Zip redundante del código de bot/ (ya está sin comprimir en el repo)
+bot.zip
+
+# Capturas, calibraciones y sprites — no son código, inflarían el repo
+*.png
+*.jpg
+*.jpeg
+debug_frames/
+sprites/
+exclusion_templates/
+
+# Datos/logs locales de ejecución
+*.db
+*.log
+bot_output.log
+
+# Backups de versiones anteriores dejados sueltos
+versiones para comparar/

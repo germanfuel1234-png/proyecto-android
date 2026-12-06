@@ -1,3 +1,11 @@
-# PhantomDroid-Py — dependencias Python
-# Instalar con: pip install -r requirements.txt
-rich>=13.0.0
+# Runtime del bot
+opencv-python
+numpy
+rich
+onnxruntime
+
+# Solo para entrenar el modelo (train_classifier.py)
+torch
+torchvision
+onnx
+pillow

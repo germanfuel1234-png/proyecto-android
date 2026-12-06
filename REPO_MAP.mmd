@@ -1,0 +1,98 @@
+graph TD
+    subgraph UI ["[01-09] Entry Points & CLI"]
+        N1["ID_01: CLI Entry<br/>(run_bot.py)"]
+        N2["ID_02: Legacy Entry<br/>(run.py)"]
+        N3["ID_03: Quick Start<br/>(INICIO_RAPIDO.py)"]
+        N4["ID_04: ADB Controller<br/>(phantom_droid.py)"]
+    end
+
+    subgraph Core ["[10-19] Core Bot Logic"]
+        N10["ID_10: Bot Orchestrator<br/>(bot/bot.py)"]
+        N11["ID_11: State Machine<br/>(bot/state_machine.py)"]
+        N12["ID_12: Vision Engine<br/>(bot/vision_engine.py)"]
+        N13["ID_13: Legacy Catcher<br/>(pokemon_catcher.py)"]
+        N14["ID_14: IA Agent Ollama<br/>(ia_agent.py)"]
+        N15["ID_15: Modal Detector<br/>(detector_modales.py)"]
+        N16["ID_16: Diagnostics<br/>(diagnostico.py)"]
+        N17["ID_17: Detector Suite<br/>(detectors_mejorados.py)"]
+    end
+
+    subgraph Hardware ["[20-29] Hardware & Data Access"]
+        N20["ID_20: ADB Driver<br/>(bot/adb_driver.py)"]
+        N21["ID_21: Game Coords<br/>(bot/game_coords.py)"]
+        N22["ID_22: Recovery System<br/>(bot/recovery.py)"]
+        N23["ID_23: Analytics DB<br/>(bot/analytics.py)"]
+        N24["ID_24: IA Calib Config<br/>(calibracion_ia.json)"]
+    end
+
+    subgraph Learning ["[30-39] Learning System"]
+        N30["ID_30: Rule Generator<br/>(generar_reglas.py)"]
+        N31["ID_31: Generated Rules<br/>(reglas_generadas.py)"]
+        N32["ID_32: Learning Demo<br/>(demo_learning.py)"]
+        N33["ID_33: Analysis Logger<br/>(analysis_logger.py)"]
+    end
+
+    subgraph External ["[40-49] Templates & Assets"]
+        N40[("ID_40: Templates Dir<br/>(pokmoengobot/)")]
+        N41[("ID_41: Pokemon Data<br/>(pokemon_data/)")]
+        N42["ID_42: Requirements<br/>(requirements.txt)"]
+    end
+
+    N1 -->|imports| N10
+    N1 -->|uses args| N11
+    
+    N2 -->|legacy path| N13
+    
+    N3 -->|quick start| N10
+    
+    N4 -->|controls ADB| N20
+    
+    N10 -->|orchestrates| N11
+    N10 -->|calls| N12
+    N10 -->|uses| N20
+    N10 -->|writes to| N23
+    
+    N11 -->|determines| N22
+    N11 -->|reads state from| N12
+    
+    N12 -->|classifies via| N14
+    N12 -->|falls back to| N15
+    N12 -->|uses templates| N40
+    N12 -->|loads coords| N21
+    
+    N13 -->|imports| N14
+    N13 -->|imports| N15
+    N13 -->|logs to| N33
+    N13 -->|uses old path| N12
+    
+    N14 -->|queries Ollama| N42
+    N14 -->|caches results| N24
+    
+    N15 -->|detects modals| N12
+    
+    N16 -->|imports| N15
+    N16 -->|imports| N12
+    
+    N17 -->|improves detection| N12
+    
+    N20 -->|talks to device| N4
+    
+    N23 -->|tracks metrics| N10
+    
+    N30 -->|reads logs| N41
+    N30 -->|analyzes patterns| N33
+    N30 -->|generates| N31
+    
+    N32 -->|demos| N30
+    
+    N33 -->|writes to| N41
+    N41 -->|input to| N30
+    
+    N40 -->|used by| N12
+    N42 -->|dependencies| N10
+
+    style N1 fill:#e1f5ff
+    style N10 fill:#fff3e0
+    style N20 fill:#f3e5f5
+    style N30 fill:#e8f5e9
+    style N40 fill:#fce4ec

@@ -1,0 +1,8 @@
+﻿Antes (tu código),Ahora (`main.py`)
+"**4 hilos** (diagnóstico, vigilancia X, confirmación, logger)",**0 hilos**. Loop sincrónico single-threaded
+Doble confirmación con 1s de espera,Tick inmediato. Decisión en <1ms
+`_safe_back` con taps aleatorios,`RECOVERY` con grafo de escape ordenado
+Ollama/LLaVA (15s/frame),ONNX Runtime (<50ms)
+`pokemon_catcher.py` ~2000 líneas monolítico,"6 módulos separados, ~300 líneas cada uno"
+Stats solo en memoria (se pierden al cerrar),SQLite persistente con analytics
+Sin modo diagnóstico,`--diagnose` para debug de un frame

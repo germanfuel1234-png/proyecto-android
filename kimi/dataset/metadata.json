@@ -1,0 +1,19 @@
+{
+  "created_at": "2026-07-16T02:27:21.903888",
+  "input_size": 224,
+  "classes": [
+    "MAP",
+    "ENCOUNTER",
+    "POST_CAPTURE",
+    "MODAL",
+    "LOADING"
+  ],
+  "counts": {
+    "MAP": 11,
+    "ENCOUNTER": 11,
+    "POST_CAPTURE": 9,
+    "MODAL": 11,
+    "LOADING": 0
+  },
+  "total": 42
+}

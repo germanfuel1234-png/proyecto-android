@@ -1,0 +1,22 @@
+{
+  "telefono": {
+    "ancho": 1080,
+    "alto": 2400
+  },
+  "fecha_calibracion": "2026-06-26 08:47:35",
+  "contraste_mapa": 38.79,
+  "sniper_primer_pokemon": {
+    "x": 49,
+    "y": 343
+  },
+  "contraste_combate": 37.28,
+  "umbral_contraste": 38.03,
+  "pokeball_inicio": {
+    "x": 541,
+    "y": 1263
+  },
+  "boton_de_acuerdo": {
+    "x": 540,
+    "y": 1570
+  }
+}
